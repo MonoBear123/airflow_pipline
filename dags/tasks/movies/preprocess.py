@@ -1,10 +1,12 @@
 import json
+import os
 import polars as pl
 import numpy as np
 from pathlib import Path
 from sklearn.preprocessing import MultiLabelBinarizer
 
-DATA_BASE = Path("/home/gintoki/airflow/data")
+_DEFAULT_DATA_DIR = Path(__file__).resolve().parents[3] / "data"
+DATA_BASE = Path(os.environ.get("AIRFLOW_DATA_DIR", str(_DEFAULT_DATA_DIR)))
 
 
 def encoding(df, col_source, col_out):
@@ -95,6 +97,8 @@ def clear_data():
 
     df = df.drop(trash_columns)
 
-    df.write_csv(DATA_BASE / "processed/movie/movies.csv")
+    output_path = DATA_BASE / "processed/movie/movies.csv"
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    df.write_csv(output_path)
 
     return True

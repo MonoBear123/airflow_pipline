@@ -1,3 +1,4 @@
+import os
 import numpy as np
 import polars as pl
 import joblib
@@ -14,8 +15,9 @@ from sklearn.model_selection import train_test_split
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 
-DATA_BASE = Path("/home/gintoki/airflow/data")
-MLRUNS = Path("/home/gintoki/airflow/mlruns")
+_REPO_ROOT = Path(__file__).resolve().parents[3]
+DATA_BASE = Path(os.environ.get("AIRFLOW_DATA_DIR", str(_REPO_ROOT / "data")))
+MLRUNS = Path(os.environ.get("MLFLOW_TRACKING_DIR", str(_REPO_ROOT / "mlruns")))
 
 
 def scale_frame(df):
@@ -81,9 +83,12 @@ def train():
         signature = infer_signature(X_train, best.predict(X_train))
         mlflow.sklearn.log_model(best, name="sgd_model", signature=signature)
 
-        joblib.dump(best, DATA_BASE / "output/movie/sgd_movies.skops")
-        joblib.dump(scaler, DATA_BASE / "output/movie/scaler_movies.skops")
-        joblib.dump(power_trans, DATA_BASE / "output/movie/power_trans_movies.skops")
+        output_dir = DATA_BASE / "output/movie"
+        output_dir.mkdir(parents=True, exist_ok=True)
+        joblib.dump(best, output_dir / "sgd_movies.skops")
+        joblib.dump(scaler, output_dir / "scaler_movies.skops")
+        joblib.dump(power_trans, output_dir / "power_trans_movies.skops")
 
 
-train()
+if __name__ == "__main__":
+    train()
